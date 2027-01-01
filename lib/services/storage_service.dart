@@ -116,10 +116,15 @@ class StorageService {
   String loadLanguageCode() => _prefs?.getString(_kLanguage) ?? 'ar';
   Future<void> saveLanguageCode(String code) async => _prefs?.setString(_kLanguage, code);
 
-  // مؤذن الأذان
+  // مؤذن الأذان (عام ولكل صلاة)
   static const _kMuezzinId = 'dhikr_muezzin_id';
-  String loadMuezzinId() => _prefs?.getString(_kMuezzinId) ?? 'rifaat';
+  static const _kPrayerMuezzinPrefix = 'dhikr_muezzin_prayer_';
+  String loadMuezzinId() => _prefs?.getString(_kMuezzinId) ?? 'imran_adhan';
   Future<void> saveMuezzinId(String id) async => _prefs?.setString(_kMuezzinId, id);
+  String? loadMuezzinForPrayer(String prayerKey) =>
+      _prefs?.getString('$_kPrayerMuezzinPrefix$prayerKey');
+  Future<void> saveMuezzinForPrayer(String prayerKey, String id) async =>
+      _prefs?.setString('$_kPrayerMuezzinPrefix$prayerKey', id);
 
   // الحساب المحلي
   static const _kSignedIn = 'dhikr_account_signed_in';

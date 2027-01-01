@@ -108,7 +108,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
           Expanded(
             child: c.adhkarSubTab == 0
                 ? ListView(
-                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 148),
+                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 24),
                     children: [
                       SizedBox(
                         height: 38,
@@ -322,7 +322,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                     ],
                   )
                 : ListView(
-                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 148),
+                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 24),
                     children: [
                       SizedBox(
                         height: 38,

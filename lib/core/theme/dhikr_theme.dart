@@ -166,20 +166,17 @@ class DhikrPalette {
   }
 }
 
-/// خطوط تراثية متناسقة باستخدام الخطوط المثبتة على الجهاز.
+/// خطوط تراثية ومصحفية حقيقية مدمجة بالكامل داخل التطبيق (Offline).
 abstract final class DhikrTextStyles {
   static const List<String> heritageFallback = [
     'Amiri',
     'Traditional Arabic',
-    'Scheherazade New',
     'Noto Naskh Arabic',
-    'Georgia',
     'serif',
   ];
 
   static const List<String> quranFallback = [
-    'Amiri Quran',
-    'Scheherazade New',
+    'AmiriQuran',
     'Amiri',
     'Traditional Arabic',
     'Noto Naskh Arabic',
@@ -193,6 +190,7 @@ abstract final class DhikrTextStyles {
     double? height,
   }) =>
       TextStyle(
+        fontFamily: 'Amiri',
         fontSize: size,
         fontWeight: weight,
         color: color,
@@ -206,8 +204,9 @@ abstract final class DhikrTextStyles {
     double height = 2.05,
   }) =>
       TextStyle(
+        fontFamily: 'AmiriQuran',
         fontSize: size,
-        fontWeight: FontWeight.w500,
+        fontWeight: FontWeight.w400,
         color: color,
         height: height,
         fontFamilyFallback: quranFallback,

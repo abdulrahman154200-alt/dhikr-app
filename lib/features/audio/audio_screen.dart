@@ -184,7 +184,7 @@ class AudioScreen extends StatelessWidget {
         Expanded(
           child: c.audioSubTab == 1
               ? ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 148),
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
                   itemCount: DhikrCatalog.rareRecordings.length + 1,
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (_, idx) {
@@ -255,7 +255,7 @@ class AudioScreen extends StatelessWidget {
                       ),
                     )
                   : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(14, 4, 14, 148),
+                      padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
                       itemCount: filteredReciters.length + 1,
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (_, idx) {

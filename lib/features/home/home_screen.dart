@@ -22,7 +22,6 @@ class HomeScreen extends StatelessWidget {
     final ar = s.isAr;
     final prayers = c.todayPrayers;
     final next = prayers.nextPrayer(c.now);
-    final remaining = next.time.difference(c.now);
 
     final quickTimes = [
       ('fajr', prayers.fajr),
@@ -33,7 +32,7 @@ class HomeScreen extends StatelessWidget {
     ];
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 148),
+      padding: const EdgeInsets.only(bottom: 24),
       children: [
         // الترويسة الزمردية المملوكية مع شارة إمضاء عبدالرحمن عيد بجانب اسم التطبيق
         Container(
@@ -175,15 +174,22 @@ class HomeScreen extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            ArabicFormat.countdown(remaining, arabic: ar),
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.5,
-                              color: p.emeraldInk,
-                              fontFeatures: const [FontFeature.tabularFigures()],
-                            ),
+                          ValueListenableBuilder<DateTime>(
+                            valueListenable: c.clockNotifier,
+                            builder: (_, nowTick, _) {
+                              final tickNext = c.todayPrayers.nextPrayer(nowTick);
+                              final tickRem = tickNext.time.difference(nowTick);
+                              return Text(
+                                ArabicFormat.countdown(tickRem, arabic: ar),
+                                style: TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 1.5,
+                                  color: p.emeraldInk,
+                                  fontFeatures: const [FontFeature.tabularFigures()],
+                                ),
+                              );
+                            },
                           ),
                           const SizedBox(height: 12),
                           Container(

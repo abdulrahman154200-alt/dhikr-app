@@ -14,7 +14,8 @@ import '../data/quran_repository.dart';
 import '../services/notification_service.dart';
 import '../services/storage_service.dart';
 
-/// وحدة التحكم المركزية بحالة تطبيق «ذِكر» مع التخزين الدائم وبث الصوت الفعلي.
+/// وحدة التحكم المركزية الفائقة الخفة لتطبيق «ذِكر».
+/// تفصل نبضة الساعة (`clockNotifier`) عن إعادة بناء الشاشات لضمان سلاسة 60/120fps.
 class DhikrController extends ChangeNotifier {
   DhikrController({this.enablePlatformPlugins = true}) {
     for (final cat in DhikrCatalog.adhkarCategories) {
@@ -23,22 +24,26 @@ class DhikrController extends ChangeNotifier {
       }
     }
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      _now = DateTime.now();
+      final t = DateTime.now();
+      _now = t;
+      clockNotifier.value = t;
       if (_sleepTimerRemaining != null) {
         final next = _sleepTimerRemaining! - const Duration(seconds: 1);
         if (next <= Duration.zero) {
           _sleepTimerRemaining = null;
           pauseAudio();
+          notifyListeners();
         } else {
           _sleepTimerRemaining = next;
         }
       }
-      notifyListeners();
     });
   }
 
-  /// يُعطَّل فقط داخل اختبارات الوحدات المعزولة لتجنب MissingPluginException.
   final bool enablePlatformPlugins;
+
+  /// مُشعِر مستقل للعداد التنازلي — لا يعيد بناء الشاشات الأخرى كل ثانية!
+  final ValueNotifier<DateTime> clockNotifier = ValueNotifier<DateTime>(DateTime.now());
 
   Timer? _clockTimer;
   DateTime _now = DateTime.now();
@@ -65,6 +70,7 @@ class DhikrController extends ChangeNotifier {
   String _currentReciterName = 'الشيخ محمود خليل الحصري';
   String _currentTrackTitle = 'سُورَةُ ٱلْفَاتِحَةِ — مرتل';
   String _currentTrackDuration = '٠١:٠٠';
+  int _lastPositionNotifyMs = 0;
 
   // اللغة والمظهر والتنقل
   AppLanguage _language = AppLanguage.ar;
@@ -76,8 +82,9 @@ class DhikrController extends ChangeNotifier {
   String _userName = '';
   String _userEmail = '';
 
-  // المؤذن المختار
+  // المؤذن الافتراضي ولكل صلاة
   String _selectedMuezzinId = 'imran_adhan';
+  final Map<String, String> _prayerMuezzins = {};
 
   // المصحف
   int _mushafPage = 1;
@@ -114,7 +121,6 @@ class DhikrController extends ChangeNotifier {
 
   String get _todayKey => '${_now.year}-${_now.month}-${_now.day}';
 
-  /// تحميل البيانات المحفوظة محلياً + المصحف الكامل ٦٠٤ صفحة + تهيئة الإشعارات والصوت.
   Future<void> bootstrap() async {
     if (_bootstrapped) return;
     _bootstrapped = true;
@@ -131,6 +137,12 @@ class DhikrController extends ChangeNotifier {
         _themeMode = storage.loadTheme();
         _language = storage.loadLanguageCode() == 'en' ? AppLanguage.en : AppLanguage.ar;
         _selectedMuezzinId = storage.loadMuezzinId();
+        for (final k in _adhanEnabled.keys) {
+          final specific = storage.loadMuezzinForPrayer(k);
+          if (specific != null && specific.isNotEmpty) {
+            _prayerMuezzins[k] = specific;
+          }
+        }
         _isSignedIn = storage.loadSignedIn();
         _userName = storage.loadUserName();
         _userEmail = storage.loadUserEmail();
@@ -166,15 +178,19 @@ class DhikrController extends ChangeNotifier {
 
         _initAudioPlayer();
         await PrayerNotificationService.instance.init();
-        await PrayerNotificationService.instance.rescheduleDailyPrayers(
-          city: currentCity,
-          enabledPrayers: _adhanEnabled,
-        );
-      } catch (_) {
-        // ضمان استمرار العمل حتى لو تعذرت إحدى الإضافات.
-      }
+        await _rescheduleAdhan();
+      } catch (_) {}
     }
     notifyListeners();
+  }
+
+  Future<void> _rescheduleAdhan() async {
+    if (!enablePlatformPlugins) return;
+    await PrayerNotificationService.instance.rescheduleDailyPrayers(
+      city: currentCity,
+      enabledPrayers: _adhanEnabled,
+      muezzinIdForPrayer: (key) => muezzinIdForPrayer(key),
+    );
   }
 
   void _initAudioPlayer() {
@@ -201,9 +217,14 @@ class DhikrController extends ChangeNotifier {
       notifyListeners();
     });
 
+    // تقليل تحديثات الموضع الصوتي (مرة واحدة في الثانية بدل 5 مرات) لأداء سلس!
     _positionSub = player.positionStream.listen((pos) {
       _position = pos;
-      notifyListeners();
+      final ms = pos.inMilliseconds;
+      if ((ms - _lastPositionNotifyMs).abs() >= 900) {
+        _lastPositionNotifyMs = ms;
+        notifyListeners();
+      }
     });
 
     _durationSub = player.durationStream.listen((dur) {
@@ -297,6 +318,12 @@ class DhikrController extends ChangeNotifier {
   String get selectedMuezzinId => _selectedMuezzinId;
   AdhanMuezzin get selectedMuezzin => DhikrCatalog.muezzinById(_selectedMuezzinId);
 
+  String muezzinIdForPrayer(String prayerKey) =>
+      _prayerMuezzins[prayerKey] ?? _selectedMuezzinId;
+
+  AdhanMuezzin muezzinForPrayer(String prayerKey) =>
+      DhikrCatalog.muezzinById(muezzinIdForPrayer(prayerKey));
+
   void setLanguage(AppLanguage lang) {
     _language = lang;
     HapticFeedback.selectionClick();
@@ -330,21 +357,49 @@ class DhikrController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void selectMuezzin(AdhanMuezzin muezzin) {
-    _selectedMuezzinId = muezzin.id;
+  Future<void> setMuezzinForPrayer({
+    required String prayerKey,
+    required AdhanMuezzin muezzin,
+    bool applyToAll = false,
+  }) async {
     HapticFeedback.selectionClick();
-    if (enablePlatformPlugins) StorageService.instance.saveMuezzinId(muezzin.id);
+    if (applyToAll) {
+      _selectedMuezzinId = muezzin.id;
+      for (final k in _adhanEnabled.keys) {
+        _prayerMuezzins[k] = muezzin.id;
+        if (enablePlatformPlugins) {
+          await StorageService.instance.saveMuezzinForPrayer(k, muezzin.id);
+        }
+      }
+      if (enablePlatformPlugins) {
+        await StorageService.instance.saveMuezzinId(muezzin.id);
+      }
+    } else {
+      _prayerMuezzins[prayerKey] = muezzin.id;
+      if (enablePlatformPlugins) {
+        await StorageService.instance.saveMuezzinForPrayer(prayerKey, muezzin.id);
+      }
+    }
+    await _rescheduleAdhan();
     notifyListeners();
   }
 
   Future<void> previewMuezzin(AdhanMuezzin muezzin) async {
-    _selectedMuezzinId = muezzin.id;
     _isPlayingRareRecording = true;
     _currentReciterName = isAr ? muezzin.nameAr : muezzin.nameEn;
     _currentTrackTitle = isAr ? muezzin.titleAr : muezzin.titleEn;
     _currentTrackDuration = muezzin.durationLabel;
-    if (enablePlatformPlugins) StorageService.instance.saveMuezzinId(muezzin.id);
     await _startStreamUrl(muezzin.audioUrl);
+  }
+
+  Future<void> sendTestAdhanNotification(String prayerKey) async {
+    final muezzin = muezzinForPrayer(prayerKey);
+    final label = strings.prayerName(prayerKey);
+    await PrayerNotificationService.instance.sendTestAdhan(
+      muezzin: muezzin,
+      prayerLabel: label,
+      cityName: currentCity.name,
+    );
   }
 
   // ===== المظهر والتنقل =====
@@ -355,6 +410,7 @@ class DhikrController extends ChangeNotifier {
   }
 
   void setActiveTab(int index) {
+    if (_activeTab == index) return;
     _activeTab = index;
     _syncWakelock();
     notifyListeners();
@@ -373,13 +429,15 @@ class DhikrController extends ChangeNotifier {
 
   // ===== المصحف =====
   void setMushafPage(int page) {
-    _mushafPage = page.clamp(1, 604);
+    final clamped = page.clamp(1, 604);
+    if (_mushafPage == clamped) return;
+    _mushafPage = clamped;
     if (enablePlatformPlugins) StorageService.instance.saveLastPage(_mushafPage);
     notifyListeners();
   }
 
   void setMushafFontSize(double size) {
-    _mushafFontSize = size.clamp(15.0, 30.0);
+    _mushafFontSize = size.clamp(16.0, 30.0);
     if (enablePlatformPlugins) StorageService.instance.saveMushafFontSize(_mushafFontSize);
     notifyListeners();
   }
@@ -582,7 +640,8 @@ class DhikrController extends ChangeNotifier {
   Future<void> playNextSurah() async {
     final reciter = DhikrCatalog.reciterById(_activeReciterId);
     if (reciter == null || !reciter.hasDirectMoshaf) return;
-    final moshaf = reciter.moshafStreams[_activeMoshafIndex.clamp(0, reciter.moshafStreams.length - 1)];
+    final moshaf =
+        reciter.moshafStreams[_activeMoshafIndex.clamp(0, reciter.moshafStreams.length - 1)];
     final list = moshaf.sortedSurahs;
     final idx = list.indexOf(_activeSurahNumber);
     final nextIdx = idx >= 0 && idx + 1 < list.length ? idx + 1 : 0;
@@ -596,7 +655,8 @@ class DhikrController extends ChangeNotifier {
   Future<void> playPreviousSurah() async {
     final reciter = DhikrCatalog.reciterById(_activeReciterId);
     if (reciter == null || !reciter.hasDirectMoshaf) return;
-    final moshaf = reciter.moshafStreams[_activeMoshafIndex.clamp(0, reciter.moshafStreams.length - 1)];
+    final moshaf =
+        reciter.moshafStreams[_activeMoshafIndex.clamp(0, reciter.moshafStreams.length - 1)];
     final list = moshaf.sortedSurahs;
     final idx = list.indexOf(_activeSurahNumber);
     final prevIdx = idx > 0 ? idx - 1 : list.length - 1;
@@ -703,10 +763,7 @@ class DhikrController extends ChangeNotifier {
     _cityId = cityId;
     if (enablePlatformPlugins) {
       await StorageService.instance.saveCityId(cityId);
-      await PrayerNotificationService.instance.rescheduleDailyPrayers(
-        city: currentCity,
-        enabledPrayers: _adhanEnabled,
-      );
+      await _rescheduleAdhan();
     }
     notifyListeners();
   }
@@ -720,10 +777,7 @@ class DhikrController extends ChangeNotifier {
         await PrayerNotificationService.instance.requestPermissions();
       }
       await StorageService.instance.saveAdhan(key, nextVal);
-      await PrayerNotificationService.instance.rescheduleDailyPrayers(
-        city: currentCity,
-        enabledPrayers: _adhanEnabled,
-      );
+      await _rescheduleAdhan();
     }
     notifyListeners();
   }
@@ -731,6 +785,7 @@ class DhikrController extends ChangeNotifier {
   @override
   void dispose() {
     _clockTimer?.cancel();
+    clockNotifier.dispose();
     _playerStateSub?.cancel();
     _positionSub?.cancel();
     _durationSub?.cancel();

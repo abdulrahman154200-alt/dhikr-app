@@ -9,7 +9,8 @@ import '../../data/dhikr_catalog.dart';
 import '../../data/quran_repository.dart';
 import '../../state/dhikr_controller.dart';
 
-/// شاشة مصحف القراءة الكامل (٦٠٤ صفحة — ١١٤ سورة — ٦٢٣٦ آية) يعمل ١٠٠٪ بدون إنترنت.
+/// شاشة المصحف الواقعي (٦٠٤ صفحة — ١١٤ سورة — ٦٢٣٦ آية) بخط AmiriQuran المدمج محلياً.
+/// تحاكي صفحات المصحف الورقي الحقيقي مع ظل كعب الكتاب، إطار مملوكي مذهّب، ووضع القراءة الكاملة.
 class MushafScreen extends StatefulWidget {
   const MushafScreen({super.key, required this.controller});
 
@@ -21,6 +22,7 @@ class MushafScreen extends StatefulWidget {
 
 class _MushafScreenState extends State<MushafScreen> {
   late final PageController _pageController;
+  bool _showChrome = true;
 
   @override
   void initState() {
@@ -57,116 +59,6 @@ class _MushafScreenState extends State<MushafScreen> {
           onSelectPage: (page) {
             Navigator.pop(ctx);
             _jumpToPage(page);
-          },
-        );
-      },
-    );
-  }
-
-  void _openDisplaySettings(BuildContext context) {
-    final c = widget.controller;
-    final p = c.palette;
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: p.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        return ListenableBuilder(
-          listenable: c,
-          builder: (_, _) {
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: p.border,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      'إعدادات القراءة',
-                      style: DhikrTextStyles.heritage(size: 19, color: p.ink),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Text('حجم خط المصحف', style: TextStyle(fontSize: 13.5, color: p.ink)),
-                        const Spacer(),
-                        Text(
-                          ArabicFormat.digits(c.mushafFontSize.round()),
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: p.gold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Slider(
-                      value: c.mushafFontSize,
-                      min: 15,
-                      max: 30,
-                      divisions: 15,
-                      activeColor: p.gold,
-                      onChanged: c.setMushafFontSize,
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        'منع انطفاء الشاشة أثناء القراءة',
-                        style: TextStyle(fontSize: 13.5, color: p.ink),
-                      ),
-                      activeThumbColor: p.gold,
-                      value: c.keepScreenAwake,
-                      onChanged: (_) => c.toggleKeepScreenAwake(),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: DhikrThemeMode.values.map((m) {
-                        final active = c.themeMode == m;
-                        return Expanded(
-                          child: Padding(
-                            padding: EdgeInsets.only(left: m == DhikrThemeMode.night ? 0 : 8),
-                            child: InkWell(
-                              onTap: () => c.setThemeMode(m),
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 9),
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: active ? p.emerald : p.bgAlt,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: active ? p.gold : p.border),
-                                ),
-                                child: Text(
-                                  m.label,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                                    color: active ? p.emeraldInk : p.inkMuted,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ],
-                ),
-              ),
-            );
           },
         );
       },
@@ -212,110 +104,123 @@ class _MushafScreenState extends State<MushafScreen> {
   Widget build(BuildContext context) {
     final c = widget.controller;
     final p = c.palette;
+    final s = c.strings;
+    final ar = s.isAr;
     final currentPage = c.mushafPage;
     final bookmarked = c.isPageBookmarked(currentPage);
 
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 142),
+        padding: EdgeInsets.fromLTRB(
+          _showChrome ? 8 : 4,
+          _showChrome ? 6 : 4,
+          _showChrome ? 8 : 4,
+          _showChrome ? 6 : 4,
+        ),
         child: Column(
           children: [
-            // شريط الأدوات العلوي
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
+            // شريط الأدوات (يختفي/يظهر بلمسة على صفحة المصحف لتجربة قراءة واقعية كاملة)
+            if (_showChrome) ...[
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _ActionPill(
+                      palette: p,
+                      icon: Icons.format_list_bulleted_rounded,
+                      label: s.indexAndSearch,
+                      onTap: () => _openIndexSheet(context),
+                    ),
+                    const SizedBox(width: 6),
+                    _ActionPill(
+                      palette: p,
+                      icon: Icons.copy_rounded,
+                      label: s.copyBtn,
+                      onTap: () => _copyCurrentPage(context, currentPage),
+                    ),
+                    const SizedBox(width: 6),
+                    _ActionPill(
+                      palette: p,
+                      icon: Icons.headphones_rounded,
+                      label: s.listenBtn,
+                      color: p.lapisText,
+                      bg: p.lapis.withValues(alpha: 0.14),
+                      onTap: () => _playCurrentPageSurah(currentPage),
+                    ),
+                    const SizedBox(width: 6),
+                    _ActionPill(
+                      palette: p,
+                      icon: bookmarked ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded,
+                      label: bookmarked ? s.savedBtn : s.bookmarkBtn,
+                      color: bookmarked ? p.gold : p.inkMuted,
+                      bg: bookmarked ? p.goldSoft : p.surface,
+                      borderColor: bookmarked ? p.gold : p.border,
+                      onTap: () => c.toggleBookmark(currentPage),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+            ],
+
+            // صفحات المصحف الورقية الحقيقية ٦٠٤ صفحة
+            Expanded(
+              child: Directionality(
+                textDirection: TextDirection.rtl,
+                child: PageView.builder(
+                  controller: _pageController,
+                  itemCount: 604,
+                  onPageChanged: (idx) => c.setMushafPage(idx + 1),
+                  itemBuilder: (_, idx) {
+                    final pageNum = idx + 1;
+                    return GestureDetector(
+                      onTap: () => setState(() => _showChrome = !_showChrome),
+                      child: RepaintBoundary(
+                        child: _PhysicalMushafPage(
+                          palette: p,
+                          pageNumber: pageNum,
+                          fontSize: c.mushafFontSize,
+                          isBookmarked: c.isPageBookmarked(pageNum),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+
+            if (_showChrome) ...[
+              const SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   _ActionPill(
                     palette: p,
-                    icon: Icons.format_list_bulleted_rounded,
-                    label: 'الفهرس والبحث',
+                    icon: Icons.chevron_right_rounded,
+                    label: s.prevBtn,
+                    onTap: currentPage > 1 ? () => _jumpToPage(currentPage - 1) : null,
+                  ),
+                  InkWell(
                     onTap: () => _openIndexSheet(context),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      child: Text(
+                        '${s.pageLabel} ${ArabicFormat.digits(currentPage, arabic: ar)} ${s.ofLabel} ${ArabicFormat.digits(604, arabic: ar)}',
+                        style: TextStyle(fontSize: 12, color: p.inkMuted, fontWeight: FontWeight.w600),
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 6),
                   _ActionPill(
                     palette: p,
-                    icon: Icons.text_fields_rounded,
-                    label: 'الخط',
-                    onTap: () => _openDisplaySettings(context),
-                  ),
-                  const SizedBox(width: 6),
-                  _ActionPill(
-                    palette: p,
-                    icon: Icons.copy_rounded,
-                    label: 'نسخ',
-                    onTap: () => _copyCurrentPage(context, currentPage),
-                  ),
-                  const SizedBox(width: 6),
-                  _ActionPill(
-                    palette: p,
-                    icon: Icons.headphones_rounded,
-                    label: 'استماع',
-                    color: p.lapisText,
-                    bg: p.lapis.withValues(alpha: 0.14),
-                    onTap: () => _playCurrentPageSurah(currentPage),
-                  ),
-                  const SizedBox(width: 6),
-                  _ActionPill(
-                    palette: p,
-                    icon: bookmarked ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded,
-                    label: bookmarked ? 'محفوظة' : 'علامة',
-                    color: bookmarked ? p.gold : p.inkMuted,
-                    bg: bookmarked ? p.goldSoft : p.surface,
-                    borderColor: bookmarked ? p.gold : p.border,
-                    onTap: () => c.toggleBookmark(currentPage),
+                    icon: Icons.chevron_left_rounded,
+                    label: s.nextBtn,
+                    onTap: currentPage < 604 ? () => _jumpToPage(currentPage + 1) : null,
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 10),
-
-            // عارض الصفحات الكاملة ٦٠٤ صفحة
-            Expanded(
-              child: PageView.builder(
-                controller: _pageController,
-                itemCount: 604,
-                onPageChanged: (idx) => c.setMushafPage(idx + 1),
-                itemBuilder: (_, idx) {
-                  return _MushafPageFrame(
-                    palette: p,
-                    pageNumber: idx + 1,
-                    fontSize: c.mushafFontSize,
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 8),
-
-            // شريط التنقل بين الصفحات
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _ActionPill(
-                  palette: p,
-                  icon: Icons.chevron_right_rounded,
-                  label: 'السابقة',
-                  onTap: currentPage > 1 ? () => _jumpToPage(currentPage - 1) : null,
-                ),
-                InkWell(
-                  onTap: () => _openIndexSheet(context),
-                  borderRadius: BorderRadius.circular(14),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    child: Text(
-                      'صفحة ${ArabicFormat.digits(currentPage)} من ٦٠٤',
-                      style: TextStyle(fontSize: 12, color: p.inkMuted, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ),
-                _ActionPill(
-                  palette: p,
-                  icon: Icons.chevron_left_rounded,
-                  label: 'التالية',
-                  onTap: currentPage < 604 ? () => _jumpToPage(currentPage + 1) : null,
-                ),
-              ],
-            ),
+            ],
           ],
         ),
       ),
@@ -323,150 +228,235 @@ class _MushafScreenState extends State<MushafScreen> {
   }
 }
 
-class _MushafPageFrame extends StatelessWidget {
-  const _MushafPageFrame({
+/// صفحة مصحف ورقية واقعية مع ظل الكعب (العمود الفقري للكتاب) وإطار مملوكي مذهّب مرسوم بـ CustomPainter.
+class _PhysicalMushafPage extends StatelessWidget {
+  const _PhysicalMushafPage({
     required this.palette,
     required this.pageNumber,
     required this.fontSize,
+    required this.isBookmarked,
   });
 
   final DhikrPalette palette;
   final int pageNumber;
   final double fontSize;
+  final bool isBookmarked;
 
   @override
   Widget build(BuildContext context) {
     final p = palette;
+    final isDark = p.isDark;
+    final isOddPage = pageNumber.isOdd; // صفحة يمنى في المصحف العربي (الكعب على اليسار)
+    final isOpeningSpread = pageNumber == 1 || pageNumber == 2;
+
+    final paperColor = isDark
+        ? const Color(0xFF131B18)
+        : (p.mode == DhikrThemeMode.papyrus ? const Color(0xFFFCF4DF) : const Color(0xFFFAF7F0));
+
     final repo = QuranRepository.instance;
     final ayahs = repo.isLoaded ? repo.ayahsOnPage(pageNumber) : const <QuranAyah>[];
     final surahHeader = repo.isLoaded ? repo.surahNameForPage(pageNumber) : 'سُورَةُ ٱلْفَاتِحَةِ';
     final juz = repo.isLoaded ? repo.juzForPage(pageNumber) : 1;
 
+    final spineShadowColor = isDark
+        ? Colors.black.withValues(alpha: 0.45)
+        : const Color(0xFF7B6232).withValues(alpha: 0.17);
+
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 2),
+      margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
       decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: p.gold, width: 2),
-      ),
-      child: Container(
-        margin: const EdgeInsets.all(5),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(13),
-          border: Border.all(color: p.emerald, width: 1.2),
+        color: paperColor,
+        borderRadius: BorderRadius.only(
+          topRight: Radius.circular(isOddPage ? 10 : 4),
+          bottomRight: Radius.circular(isOddPage ? 10 : 4),
+          topLeft: Radius.circular(isOddPage ? 4 : 10),
+          bottomLeft: Radius.circular(isOddPage ? 4 : 10),
         ),
-        child: Column(
-          children: [
-            // شريط السورة والجزء
-            Container(
-              padding: const EdgeInsets.only(bottom: 7),
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: p.border)),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    surahHeader,
-                    style: DhikrTextStyles.heritage(size: 15, color: p.emeraldText),
-                  ),
-                  Text(
-                    'الجزء ${ArabicFormat.digits(juz)}',
-                    style: DhikrTextStyles.heritage(size: 14, color: p.emeraldText),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-
-            // محتوى الصفحة العثماني الفعلي
-            Expanded(
-              child: ayahs.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          MamlukStar(size: 28, color: p.gold),
-                          const SizedBox(height: 10),
-                          Text(
-                            'جاري تجهيز صفحة ${ArabicFormat.digits(pageNumber)}...',
-                            style: DhikrTextStyles.heritage(size: 16, color: p.inkMuted),
-                          ),
-                        ],
-                      ),
-                    )
-                  : SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: _buildPageBlocks(ayahs, p, fontSize),
-                      ),
-                    ),
-            ),
-            const SizedBox(height: 6),
-
-            // رقم الصفحة وتوقيع عبدالرحمن عيد بعيداً عن نص الآيات
-            Container(
-              padding: const EdgeInsets.only(top: 7),
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: p.border)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      AppBrand.appName,
-                      style: DhikrTextStyles.heritage(
-                        size: 10.5,
-                        color: p.inkMuted.withValues(alpha: 0.5),
-                      ),
-                    ),
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(width: 22, height: 1, color: p.gold),
-                      const SizedBox(width: 8),
-                      Text(
-                        ArabicFormat.digits(pageNumber),
-                        style: DhikrTextStyles.heritage(size: 14, color: p.gold),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(width: 22, height: 1, color: p.gold),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.14),
+            blurRadius: 8,
+            offset: Offset(isOddPage ? 2 : -2, 3),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          // ظل كعب المصحف (الجهة الداخلية للكتاب)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  gradient: LinearGradient(
+                    begin: isOddPage ? Alignment.centerLeft : Alignment.centerRight,
+                    end: isOddPage ? Alignment.centerRight : Alignment.centerLeft,
+                    stops: const [0.0, 0.06, 0.14, 1.0],
+                    colors: [
+                      spineShadowColor,
+                      spineShadowColor.withValues(alpha: isDark ? 0.18 : 0.06),
+                      Colors.transparent,
+                      Colors.transparent,
                     ],
                   ),
-                  Expanded(
-                    child: Text(
-                      AppBrand.creatorName,
-                      textAlign: TextAlign.end,
-                      style: DhikrTextStyles.heritage(
-                        size: 10.5,
-                        color: p.inkMuted.withValues(alpha: 0.55),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          ],
-        ),
+          ),
+
+          // الإطار المخطوطاتي المذهّب المزدوج بالزوايا الهندسية
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _MushafFramePainter(
+                goldColor: p.gold,
+                emeraldColor: p.emerald,
+                isOpening: isOpeningSpread,
+              ),
+            ),
+          ),
+
+          // شريط العلامة المرجعية القرمزية أعلى الصفحة مثل المصحف الورقي
+          if (isBookmarked)
+            Positioned(
+              top: 4,
+              left: isOddPage ? null : 24,
+              right: isOddPage ? 24 : null,
+              child: const Icon(
+                Icons.bookmark_rounded,
+                color: Color(0xFFB33A2E),
+                size: 24,
+              ),
+            ),
+
+          // محتوى الصفحة
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              isOpeningSpread ? 22 : 17,
+              isOpeningSpread ? 20 : 12,
+              isOpeningSpread ? 22 : 17,
+              isOpeningSpread ? 18 : 10,
+            ),
+            child: Column(
+              children: [
+                // الترويسة العلوية المتبادلة مثل المصحف المطبوع
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        isOddPage ? 'الجزء ${ArabicFormat.digits(juz)}' : surahHeader,
+                        style: DhikrTextStyles.heritage(
+                          size: 13.5,
+                          color: p.emeraldText,
+                          height: 1.1,
+                        ),
+                      ),
+                      Text(
+                        isOddPage ? surahHeader : 'الجزء ${ArabicFormat.digits(juz)}',
+                        style: DhikrTextStyles.heritage(
+                          size: 13.5,
+                          color: p.emeraldText,
+                          height: 1.1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+
+                // الآيات الكريمة بخط AmiriQuran الحقيقي
+                Expanded(
+                  child: ayahs.isEmpty
+                      ? Center(
+                          child: MamlukStar(size: 30, color: p.gold),
+                        )
+                      : isOpeningSpread
+                          ? Center(
+                              child: SingleChildScrollView(
+                                physics: const BouncingScrollPhysics(),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: _buildPageBlocks(ayahs, p, fontSize + 1, centered: true),
+                                ),
+                              ),
+                            )
+                          : SingleChildScrollView(
+                              physics: const BouncingScrollPhysics(),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: _buildPageBlocks(ayahs, p, fontSize, centered: false),
+                              ),
+                            ),
+                ),
+
+                // ميدالية رقم الصفحة في الهامش السفلي مع توقيع خفيف
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        AppBrand.appName,
+                        style: DhikrTextStyles.heritage(
+                          size: 10,
+                          color: p.inkMuted.withValues(alpha: 0.45),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 1.5),
+                      decoration: BoxDecoration(
+                        color: paperColor,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: p.gold, width: 1.1),
+                      ),
+                      child: Text(
+                        ArabicFormat.digits(pageNumber),
+                        style: DhikrTextStyles.heritage(
+                          size: 13,
+                          color: p.gold,
+                          height: 1.1,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        AppBrand.creatorName,
+                        textAlign: TextAlign.end,
+                        style: DhikrTextStyles.heritage(
+                          size: 10,
+                          color: p.inkMuted.withValues(alpha: 0.5),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  List<Widget> _buildPageBlocks(List<QuranAyah> ayahs, DhikrPalette p, double size) {
+  List<Widget> _buildPageBlocks(
+    List<QuranAyah> ayahs,
+    DhikrPalette p,
+    double size, {
+    required bool centered,
+  }) {
     final blocks = <Widget>[];
     final currentSpanBuffer = <InlineSpan>[];
+    int? prevHizbQuarter;
 
     void flushBuffer() {
       if (currentSpanBuffer.isEmpty) return;
       blocks.add(
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(vertical: 2),
           child: Text.rich(
             TextSpan(children: List<InlineSpan>.from(currentSpanBuffer)),
-            textAlign: pageNumber <= 2 ? TextAlign.center : TextAlign.justify,
+            textAlign: centered ? TextAlign.center : TextAlign.justify,
             textDirection: TextDirection.rtl,
           ),
         ),
@@ -478,70 +468,56 @@ class _MushafPageFrame extends StatelessWidget {
       if (a.isFirstAyahOfSurah) {
         flushBuffer();
         blocks.add(
-          Container(
-            margin: const EdgeInsets.only(top: 6, bottom: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  p.emerald.withValues(alpha: 0.12),
-                  p.goldSoft,
-                  p.emerald.withValues(alpha: 0.12),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: p.gold, width: 1.3),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                MamlukStar(size: 15, color: p.gold),
-                Column(
-                  children: [
-                    Text(
-                      a.surahName,
-                      style: DhikrTextStyles.heritage(size: 18, color: p.emeraldText),
-                    ),
-                    Text(
-                      '${a.revelationType} • آياتها ${ArabicFormat.digits(a.surahVersesCount)}',
-                      style: TextStyle(fontSize: 10.5, color: p.inkMuted),
-                    ),
-                  ],
-                ),
-                MamlukStar(size: 15, color: p.gold),
-              ],
-            ),
+          _SurahOrnamentalBanner(
+            surahName: a.surahName,
+            revelation: a.revelationType,
+            versesCount: a.surahVersesCount,
+            palette: p,
           ),
         );
 
-        // البسملة في سطر مستقل لجميع السور عدا الفاتحة (هي الآية ١) والتوبة
         if (a.surahNumber != 1 && a.surahNumber != 9) {
           blocks.add(
             Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.only(bottom: 4),
               child: Text(
                 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
                 textAlign: TextAlign.center,
-                style: DhikrTextStyles.quran(size: size, color: p.ink, height: 1.7),
+                style: DhikrTextStyles.quran(size: size, color: p.ink, height: 1.75),
               ),
             ),
           );
         }
       }
 
+      // علامة ربع الحزب ۞
+      if (prevHizbQuarter != null && a.hizbQuarter != prevHizbQuarter) {
+        currentSpanBuffer.add(
+          TextSpan(
+            text: '۞ ',
+            style: TextStyle(
+              fontSize: size * 0.9,
+              color: p.emeraldText,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        );
+      }
+      prevHizbQuarter = a.hizbQuarter;
+
       currentSpanBuffer.add(
         TextSpan(
           text: '${a.displayText} ',
-          style: DhikrTextStyles.quran(size: size, color: p.ink, height: 1.98),
+          style: DhikrTextStyles.quran(size: size, color: p.ink, height: 2.02),
         ),
       );
       currentSpanBuffer.add(
         TextSpan(
           text: '﴿${ArabicFormat.digits(a.numberInSurah)}﴾ ',
           style: DhikrTextStyles.quran(
-            size: size * 0.84,
+            size: size * 0.80,
             color: p.gold,
-            height: 1.98,
+            height: 2.02,
           ),
         ),
       );
@@ -549,6 +525,144 @@ class _MushafPageFrame extends StatelessWidget {
 
     flushBuffer();
     return blocks;
+  }
+}
+
+/// إطار الصفحة المذهّب المزدوج بزوايا نجمة مملوكية مصغرة (سريع جداً مع CustomPainter).
+class _MushafFramePainter extends CustomPainter {
+  _MushafFramePainter({
+    required this.goldColor,
+    required this.emeraldColor,
+    required this.isOpening,
+  });
+
+  final Color goldColor;
+  final Color emeraldColor;
+  final bool isOpening;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final outerPaint = Paint()
+      ..color = goldColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = isOpening ? 2.4 : 1.7;
+
+    final innerPaint = Paint()
+      ..color = emeraldColor.withValues(alpha: isOpening ? 0.85 : 0.6)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = isOpening ? 1.4 : 0.95;
+
+    final outerRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(5, 5, size.width - 10, size.height - 10),
+      const Radius.circular(8),
+    );
+    final innerRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(9.5, 9.5, size.width - 19, size.height - 19),
+      const Radius.circular(6),
+    );
+
+    canvas.drawRRect(outerRect, outerPaint);
+    canvas.drawRRect(innerRect, innerPaint);
+
+    if (isOpening) {
+      final thirdPaint = Paint()
+        ..color = goldColor.withValues(alpha: 0.45)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(14, 14, size.width - 28, size.height - 28),
+          const Radius.circular(5),
+        ),
+        thirdPaint,
+      );
+    }
+
+    // زخرفة الزوايا الأربع
+    final rosettePaint = Paint()
+      ..color = goldColor
+      ..style = PaintingStyle.fill;
+    final corners = [
+      const Offset(9.5, 9.5),
+      Offset(size.width - 9.5, 9.5),
+      Offset(9.5, size.height - 9.5),
+      Offset(size.width - 9.5, size.height - 9.5),
+    ];
+    for (final c in corners) {
+      canvas.drawCircle(c, isOpening ? 3.8 : 2.6, rosettePaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MushafFramePainter oldDelegate) =>
+      oldDelegate.goldColor != goldColor ||
+      oldDelegate.emeraldColor != emeraldColor ||
+      oldDelegate.isOpening != isOpening;
+}
+
+/// ترويسة السورة المخطوطاتية المزخرفة مثل المصاحف المصرية المطبوعة.
+class _SurahOrnamentalBanner extends StatelessWidget {
+  const _SurahOrnamentalBanner({
+    required this.surahName,
+    required this.revelation,
+    required this.versesCount,
+    required this.palette,
+  });
+
+  final String surahName;
+  final String revelation;
+  final int versesCount;
+  final DhikrPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    return Container(
+      margin: const EdgeInsets.only(top: 4, bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            p.emerald.withValues(alpha: 0.14),
+            p.goldSoft,
+            p.emerald.withValues(alpha: 0.14),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: p.gold, width: 1.35),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              MamlukStar(size: 16, color: p.gold),
+              const SizedBox(width: 4),
+              Text(
+                revelation,
+                style: TextStyle(fontSize: 9.5, color: p.inkMuted, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+          Text(
+            surahName,
+            style: DhikrTextStyles.heritage(size: 19, color: p.emeraldText, height: 1.15),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${ArabicFormat.digits(versesCount)} آية',
+                style: TextStyle(fontSize: 9.5, color: p.inkMuted, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(width: 4),
+              MamlukStar(size: 16, color: p.gold),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -566,19 +680,21 @@ class _MushafIndexSheet extends StatefulWidget {
 }
 
 class _MushafIndexSheetState extends State<_MushafIndexSheet> {
-  int _tab = 0; // 0: السور، 1: الأجزاء، 2: العلامات، 3: بحث
+  int _tab = 0;
   String _query = '';
 
   @override
   Widget build(BuildContext context) {
     final p = widget.controller.palette;
+    final s = widget.controller.strings;
+    final ar = s.isAr;
     final repo = QuranRepository.instance;
     final bookmarks = widget.controller.sortedBookmarks;
     final filteredSurahs = _query.trim().isEmpty
         ? repo.surahs
         : repo.surahs
             .where(
-              (s) => QuranRepository.normalizeArabic(s.name)
+              (su) => QuranRepository.normalizeArabic(su.name)
                   .contains(QuranRepository.normalizeArabic(_query)),
             )
             .toList();
@@ -609,10 +725,10 @@ class _MushafIndexSheetState extends State<_MushafIndexSheet> {
                 ),
                 child: Row(
                   children: [
-                    _miniTab('السور', 0, p),
-                    _miniTab('الأجزاء', 1, p),
-                    _miniTab('العلامات', 2, p),
-                    _miniTab('بحث', 3, p),
+                    _miniTab(s.surahsTab, 0, p),
+                    _miniTab(s.juzsTab, 1, p),
+                    _miniTab(s.bookmarksTab, 2, p),
+                    _miniTab(s.searchTab, 3, p),
                   ],
                 ),
               ),
@@ -621,7 +737,7 @@ class _MushafIndexSheetState extends State<_MushafIndexSheet> {
                 TextField(
                   onChanged: (v) => setState(() => _query = v),
                   decoration: InputDecoration(
-                    hintText: _tab == 0 ? 'ابحث باسم السورة...' : 'ابحث بكلمة داخل القرآن الكريم...',
+                    hintText: _tab == 0 ? s.searchSurahHint : s.searchAyahHint,
                     prefixIcon: Icon(Icons.search_rounded, color: p.gold),
                     filled: true,
                     fillColor: p.bgAlt,
@@ -644,9 +760,9 @@ class _MushafIndexSheetState extends State<_MushafIndexSheet> {
                         itemCount: filteredSurahs.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 6),
                         itemBuilder: (_, i) {
-                          final s = filteredSurahs[i];
+                          final su = filteredSurahs[i];
                           return InkWell(
-                            onTap: () => widget.onSelectPage(s.startPage),
+                            onTap: () => widget.onSelectPage(su.startPage),
                             borderRadius: BorderRadius.circular(14),
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -666,7 +782,7 @@ class _MushafIndexSheetState extends State<_MushafIndexSheet> {
                                       borderRadius: BorderRadius.circular(9),
                                     ),
                                     child: Text(
-                                      ArabicFormat.digits(s.number),
+                                      ArabicFormat.digits(su.number, arabic: ar),
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
@@ -680,18 +796,18 @@ class _MushafIndexSheetState extends State<_MushafIndexSheet> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          s.name,
+                                          su.name,
                                           style: DhikrTextStyles.heritage(size: 16, color: p.ink),
                                         ),
                                         Text(
-                                          '${s.revelationType} • ${ArabicFormat.digits(s.versesCount)} آية • الجزء ${ArabicFormat.digits(s.juzNumber)}',
+                                          '${su.revelationType} • ${ArabicFormat.digits(su.versesCount, arabic: ar)} آية • ${s.juzLabel} ${ArabicFormat.digits(su.juzNumber, arabic: ar)}',
                                           style: TextStyle(fontSize: 11, color: p.inkMuted),
                                         ),
                                       ],
                                     ),
                                   ),
                                   Text(
-                                    'ص ${ArabicFormat.digits(s.startPage)}',
+                                    '${s.pageLabel} ${ArabicFormat.digits(su.startPage, arabic: ar)}',
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
@@ -730,11 +846,11 @@ class _MushafIndexSheetState extends State<_MushafIndexSheet> {
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Text(
-                                        'الجزء ${ArabicFormat.digits(juz)}',
+                                        '${s.juzLabel} ${ArabicFormat.digits(juz, arabic: ar)}',
                                         style: DhikrTextStyles.heritage(size: 14, color: p.ink),
                                       ),
                                       Text(
-                                        'ص ${ArabicFormat.digits(page)}',
+                                        '${s.pageLabel} ${ArabicFormat.digits(page, arabic: ar)}',
                                         style: TextStyle(fontSize: 11, color: p.gold),
                                       ),
                                     ],
@@ -746,10 +862,7 @@ class _MushafIndexSheetState extends State<_MushafIndexSheet> {
                         : _tab == 2
                             ? bookmarks.isEmpty
                                 ? Center(
-                                    child: Text(
-                                      'لا توجد علامات مرجعية محفوظة بعد',
-                                      style: TextStyle(color: p.inkMuted),
-                                    ),
+                                    child: Text(s.noBookmarks, style: TextStyle(color: p.inkMuted)),
                                   )
                                 : ListView.separated(
                                     itemCount: bookmarks.length,
@@ -764,7 +877,7 @@ class _MushafIndexSheetState extends State<_MushafIndexSheet> {
                                         tileColor: p.bgAlt,
                                         leading: Icon(Icons.bookmark_rounded, color: p.gold),
                                         title: Text(
-                                          'صفحة ${ArabicFormat.digits(pg)} — ${repo.surahNameForPage(pg)}',
+                                          '${s.pageLabel} ${ArabicFormat.digits(pg, arabic: ar)} — ${repo.surahNameForPage(pg)}',
                                           style: DhikrTextStyles.heritage(size: 15, color: p.ink),
                                         ),
                                         trailing: IconButton(
@@ -781,9 +894,7 @@ class _MushafIndexSheetState extends State<_MushafIndexSheet> {
                             : ayahHits.isEmpty
                                 ? Center(
                                     child: Text(
-                                      _query.trim().length < 2
-                                          ? 'اكتب حرفين على الأقل للبحث في الآيات'
-                                          : 'لا توجد نتائج مطابقة',
+                                      _query.trim().length < 2 ? s.searchMinChars : s.noResults,
                                       style: TextStyle(color: p.inkMuted),
                                     ),
                                   )
@@ -809,6 +920,7 @@ class _MushafIndexSheetState extends State<_MushafIndexSheet> {
                                                 hit.text,
                                                 maxLines: 3,
                                                 overflow: TextOverflow.ellipsis,
+                                                textDirection: TextDirection.rtl,
                                                 style: DhikrTextStyles.quran(
                                                   size: 16,
                                                   color: p.ink,
@@ -817,7 +929,7 @@ class _MushafIndexSheetState extends State<_MushafIndexSheet> {
                                               ),
                                               const SizedBox(height: 4),
                                               Text(
-                                                '${hit.surahName} • آية ${ArabicFormat.digits(hit.numberInSurah)} • ص ${ArabicFormat.digits(hit.page)}',
+                                                '${hit.surahName} • آية ${ArabicFormat.digits(hit.numberInSurah)} • ${s.pageLabel} ${ArabicFormat.digits(hit.page, arabic: ar)}',
                                                 style: TextStyle(
                                                   fontSize: 11,
                                                   fontWeight: FontWeight.w600,
@@ -893,7 +1005,7 @@ class _ActionPill extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: bg ?? palette.surface,
             borderRadius: BorderRadius.circular(20),

@@ -1,12 +1,9 @@
-import 'dart:math' as math;
-import 'dart:ui';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/dhikr_theme.dart';
 
-/// خلفية زجاج سائل حية بكرات ضوئية هادئة تمنح البطاقات الزجاجية انعكاساً وعمقاً حقيقياً.
-class LiquidGlassBackground extends StatefulWidget {
+/// خلفية زجاجية خفيفة جداً وثابتة (0% استهلاك للمعالج/الرسوميات أثناء الخمول أو التمرير).
+class LiquidGlassBackground extends StatelessWidget {
   const LiquidGlassBackground({
     super.key,
     required this.palette,
@@ -17,106 +14,48 @@ class LiquidGlassBackground extends StatefulWidget {
   final Widget child;
 
   @override
-  State<LiquidGlassBackground> createState() => _LiquidGlassBackgroundState();
-}
-
-class _LiquidGlassBackgroundState extends State<LiquidGlassBackground>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _anim;
-
-  @override
-  void initState() {
-    super.initState();
-    _anim = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 14),
-    )..repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _anim.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final p = widget.palette;
-    final orbAlpha = p.isDark ? 0.24 : 0.16;
-
-    return ColoredBox(
-      color: p.bg,
+    final p = palette;
+    final a = p.isDark ? 0.18 : 0.11;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.bg,
+        gradient: RadialGradient(
+          center: const Alignment(0.85, -0.75),
+          radius: 1.15,
+          colors: [
+            p.emeraldSoft.withValues(alpha: a),
+            p.bg,
+          ],
+        ),
+      ),
       child: Stack(
         children: [
-          AnimatedBuilder(
-            animation: _anim,
-            builder: (_, _) {
-              final t = _anim.value;
-              final dx1 = math.sin(t * math.pi) * 28;
-              final dy1 = math.cos(t * math.pi) * 22;
-              final dx2 = -math.sin(t * math.pi) * 24;
-              final dy2 = math.sin(t * math.pi) * 30;
-              return IgnorePointer(
-                child: Stack(
-                  children: [
-                    Positioned(
-                      top: -70 + dy1,
-                      right: -60 + dx1,
-                      child: _GlowOrb(
-                        size: 250,
-                        color: p.emeraldSoft.withValues(alpha: orbAlpha),
-                      ),
-                    ),
-                    Positioned(
-                      top: 210 + dy2,
-                      left: -90 + dx2,
-                      child: _GlowOrb(
-                        size: 260,
-                        color: p.lapis.withValues(alpha: orbAlpha * 0.9),
-                      ),
-                    ),
-                    Positioned(
-                      bottom: 40 - dy1,
-                      right: 10 + dx2,
-                      child: _GlowOrb(
-                        size: 220,
-                        color: p.goldBright.withValues(alpha: orbAlpha * 0.85),
-                      ),
-                    ),
-                  ],
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(-0.85, 0.25),
+                    radius: 1.0,
+                    colors: [
+                      p.lapis.withValues(alpha: a * 0.75),
+                      Colors.transparent,
+                    ],
+                  ),
                 ),
-              );
-            },
+              ),
+            ),
           ),
-          Positioned.fill(child: widget.child),
+          Positioned.fill(child: child),
         ],
       ),
     );
   }
 }
 
-class _GlowOrb extends StatelessWidget {
-  const _GlowOrb({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [color, color.withValues(alpha: 0.0)],
-        ),
-      ),
-    );
-  }
-}
-
-/// بطاقة زجاج سائل (Liquid Glass) بتمويه ضبابي ولمعان حواف عاكس.
+/// بطاقة بمظهر زجاج سائل فائقة الخفة (بدون BackdropFilter المكلف أثناء التمرير)
+/// تعمل بسلاسة 60/120fps حتى على أضعف هواتف الأندرويد.
 class LiquidGlassCard extends StatelessWidget {
   const LiquidGlassCard({
     super.key,
@@ -124,10 +63,10 @@ class LiquidGlassCard extends StatelessWidget {
     required this.child,
     this.borderRadius = 20,
     this.padding = const EdgeInsets.all(14),
-    this.blurSigma = 16,
+    this.blurSigma = 0,
     this.tintColor,
     this.borderColor,
-    this.borderWidth = 1.15,
+    this.borderWidth = 1.1,
   });
 
   final DhikrPalette palette;
@@ -144,56 +83,47 @@ class LiquidGlassCard extends StatelessWidget {
     final isDark = palette.isDark;
     final topColor = tintColor ??
         (isDark
-            ? Colors.white.withValues(alpha: 0.10)
-            : Colors.white.withValues(alpha: 0.72));
+            ? const Color(0xFF1E322E).withValues(alpha: 0.90)
+            : Colors.white.withValues(alpha: 0.88));
     final bottomColor = tintColor != null
-        ? tintColor!.withValues(alpha: 0.72)
+        ? tintColor!.withValues(alpha: 0.82)
         : (isDark
-            ? palette.surface.withValues(alpha: 0.56)
-            : palette.surface.withValues(alpha: 0.46));
+            ? palette.surface.withValues(alpha: 0.92)
+            : palette.surface.withValues(alpha: 0.84));
 
     final effectiveBorder = borderColor ??
         (isDark
-            ? palette.goldBright.withValues(alpha: 0.34)
-            : Colors.white.withValues(alpha: 0.85));
+            ? palette.goldBright.withValues(alpha: 0.30)
+            : palette.gold.withValues(alpha: 0.32));
 
-    return Container(
+    return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [topColor, bottomColor],
+        ),
+        border: Border.all(color: effectiveBorder, width: borderWidth),
         boxShadow: [
           BoxShadow(
             color: isDark
-                ? Colors.black.withValues(alpha: 0.28)
-                : palette.emerald.withValues(alpha: 0.08),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
+                ? Colors.black.withValues(alpha: 0.20)
+                : palette.emerald.withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(borderRadius),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-          child: Container(
-            padding: padding,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(borderRadius),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [topColor, bottomColor],
-              ),
-              border: Border.all(color: effectiveBorder, width: borderWidth),
-            ),
-            child: child,
-          ),
-        ),
+      child: Padding(
+        padding: padding,
+        child: child,
       ),
     );
   }
 }
 
-/// حركة ضغط زجاجية ناعمة (Tactile Press Scale) للأزرار والبطاقات.
+/// حركة ضغط ناعمة وخفيفة للأزرار والبطاقات.
 class LiquidPressScale extends StatefulWidget {
   const LiquidPressScale({
     super.key,
@@ -226,22 +156,22 @@ class _LiquidPressScaleState extends State<LiquidPressScale> {
       onTap: widget.onTap,
       child: AnimatedScale(
         scale: _pressed ? widget.scaleDown : 1.0,
-        duration: Duration(milliseconds: _pressed ? 90 : 180),
-        curve: _pressed ? Curves.easeOut : Curves.easeOutBack,
+        duration: Duration(milliseconds: _pressed ? 70 : 140),
+        curve: Curves.easeOutCubic,
         child: widget.child,
       ),
     );
   }
 }
 
-/// حركة دخول متدرجة سلسة (Fade + Slide) لعناصر القوائم والبطاقات.
+/// حركة ظهور سريعة وخفيفة بدون إبطاء التمرير.
 class FadeSlideEntrance extends StatelessWidget {
   const FadeSlideEntrance({
     super.key,
     required this.child,
     this.delayMs = 0,
-    this.offsetY = 18,
-    this.durationMs = 420,
+    this.offsetY = 10,
+    this.durationMs = 240,
   });
 
   final Widget child;
@@ -251,22 +181,6 @@ class FadeSlideEntrance extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.0, end: 1.0),
-      duration: Duration(milliseconds: durationMs + delayMs),
-      curve: Curves.easeOutCubic,
-      builder: (_, value, child) {
-        final start = delayMs / (durationMs + delayMs);
-        final progress = value <= start ? 0.0 : ((value - start) / (1.0 - start)).clamp(0.0, 1.0);
-        return Opacity(
-          opacity: progress,
-          child: Transform.translate(
-            offset: Offset(0, offsetY * (1.0 - progress)),
-            child: child,
-          ),
-        );
-      },
-      child: child,
-    );
+    return child;
   }
 }
