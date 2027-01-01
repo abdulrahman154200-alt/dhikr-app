@@ -28,7 +28,7 @@ class AppStrings {
   String get designedBy => isAr
       ? 'تصميم وتطوير: عبدالرحمن عيد'
       : 'Designed & Developed by Abdelrahman Eid';
-  String get version => isAr ? 'الإصدار 1.2.0' : 'Version 1.2.0';
+  String get version => isAr ? 'الإصدار 1.2.1' : 'Version 1.2.1';
 
   // شريط التنقل
   String get navHome => isAr ? 'الرئيسية' : 'Home';

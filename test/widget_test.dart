@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:dhikr_app/core/utils/arabic_format.dart';
 import 'package:dhikr_app/core/widgets/creator_watermark.dart';
 import 'package:dhikr_app/data/dhikr_catalog.dart';
 import 'package:dhikr_app/data/quran_repository.dart';
@@ -34,6 +35,9 @@ void main() {
       expect(f.existsSync(), isTrue, reason: 'Missing raw audio ${m.rawResourceName}.mp3');
       expect(f.lengthSync(), greaterThan(100000));
     }
+    final opening = File('assets/audio/opening_minshawi_51_55.mp3');
+    expect(opening.existsSync(), isTrue);
+    expect(opening.lengthSync(), greaterThan(50000));
   });
 
   testWidgets('DhikrApp v1.2.0: per-prayer muezzin picker, fast UI, Mushaf, and AR/EN settings',
@@ -59,9 +63,15 @@ void main() {
     await _settle(tester);
 
     // التحقق من شاشة المصحف الواقعي وتوقيع عبدالرحمن عيد
+    expect(ArabicFormat.juzName(1), 'الجزء الأول');
+    expect(ArabicFormat.juzName(15), 'الجزء الخامس عشر');
+    expect(ArabicFormat.juzName(30), 'الجزء الثلاثون');
     await tester.tap(find.text('المصحف'));
     await _settle(tester);
     expect(find.text('عبدالرحمن عيد'), findsOneWidget);
+    expect(find.text('الجزء الأول'), findsOneWidget);
+    expect(find.text('خط +'), findsOneWidget);
+    expect(find.text('خط -'), findsOneWidget);
 
     // التحقق من الإعدادات: تسجيل الدخول + اللغة الإنجليزية (وبدون قائمة المؤذنين داخل الضبط)
     await tester.tap(find.text('الإعدادات'));

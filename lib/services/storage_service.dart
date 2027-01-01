@@ -144,4 +144,9 @@ class StorageService {
     await _prefs?.setString(_kUserName, name);
     await _prefs?.setString(_kUserEmail, email);
   }
+
+  // تلاوة آية الافتتاح «وذكّر» عند فتح التطبيق
+  static const _kOpeningAyah = 'dhikr_opening_ayah_enabled';
+  bool loadOpeningAyahEnabled() => _prefs?.getBool(_kOpeningAyah) ?? true;
+  Future<void> saveOpeningAyahEnabled(bool v) async => _prefs?.setBool(_kOpeningAyah, v);
 }

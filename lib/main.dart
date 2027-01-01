@@ -72,7 +72,10 @@ class _DhikrAppState extends State<DhikrApp> {
                 ? SplashScreen(
                     key: const ValueKey('splash'),
                     strings: s,
+                    openingAyahFinished: _controller.openingAyahFinished,
+                    waitForAyah: _controller.openingAyahEnabled,
                     onFinished: () {
+                      _controller.skipOpeningAyah();
                       if (mounted) setState(() => _showSplash = false);
                     },
                   )

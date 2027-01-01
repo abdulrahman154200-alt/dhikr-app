@@ -146,9 +146,21 @@ class DhikrEmblemBadge extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(size * 0.23),
-        child: Image.asset(
-          AppBrand.appIconAsset,
-          fit: BoxFit.cover,
+        child: ColoredBox(
+          color: const Color(0xFF0C342C),
+          child: Image.asset(
+            AppBrand.appIconAsset,
+            fit: BoxFit.cover,
+            frameBuilder: (ctx, child, frame, syncLoaded) {
+              if (syncLoaded || frame != null) return child;
+              return Center(
+                child: MamlukStar(size: size * 0.56, color: palette.goldBright, strokeWidth: 1.8),
+              );
+            },
+            errorBuilder: (_, _, _) => Center(
+              child: MamlukStar(size: size * 0.56, color: palette.goldBright, strokeWidth: 1.8),
+            ),
+          ),
         ),
       ),
     );

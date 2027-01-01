@@ -429,12 +429,34 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 Material(
                   type: MaterialType.transparency,
-                  child: SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(s.keepScreenAwake, style: TextStyle(fontSize: 13, color: p.ink)),
-                    activeThumbColor: p.gold,
-                    value: c.keepScreenAwake,
-                    onChanged: (_) => c.toggleKeepScreenAwake(),
+                  child: Column(
+                    children: [
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(s.keepScreenAwake, style: TextStyle(fontSize: 13, color: p.ink)),
+                        activeThumbColor: p.gold,
+                        value: c.keepScreenAwake,
+                        onChanged: (_) => c.toggleKeepScreenAwake(),
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          ar
+                              ? 'تلاوة آية «وذكّر» عند فتح التطبيق'
+                              : 'Recite opening ayah on launch',
+                          style: TextStyle(fontSize: 13, color: p.ink),
+                        ),
+                        subtitle: Text(
+                          ar
+                              ? 'تستمر شاشة البداية حتى انتهاء الآية (٦ ثوانٍ) بصوت الشيخ المنشاوي'
+                              : 'Splash stays until the 6s ayah by Al-Minshawi finishes',
+                          style: TextStyle(fontSize: 11, color: p.inkMuted),
+                        ),
+                        activeThumbColor: p.gold,
+                        value: c.openingAyahEnabled,
+                        onChanged: (_) => c.toggleOpeningAyah(),
+                      ),
+                    ],
                   ),
                 ),
               ],

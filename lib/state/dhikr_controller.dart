@@ -90,6 +90,10 @@ class DhikrController extends ChangeNotifier {
   int _mushafPage = 1;
   double _mushafFontSize = 20.0;
   bool _keepScreenAwake = true;
+  bool _openingAyahEnabled = true;
+  final ValueNotifier<bool> openingAyahFinished = ValueNotifier<bool>(false);
+  AudioPlayer? _openingPlayer;
+  StreamSubscription<PlayerState>? _openingDoneSub;
   Set<int> _bookmarkedPages = {1};
 
   // الصوتيات
@@ -150,6 +154,12 @@ class DhikrController extends ChangeNotifier {
         _bookmarkedPages = storage.loadBookmarks();
         _mushafFontSize = storage.loadMushafFontSize();
         _keepScreenAwake = storage.loadKeepAwake();
+        _openingAyahEnabled = storage.loadOpeningAyahEnabled();
+        if (_openingAyahEnabled) {
+          unawaited(_playOpeningAyah());
+        } else {
+          openingAyahFinished.value = true;
+        }
         _cityId = storage.loadCityId();
         for (final k in _adhanEnabled.keys.toList()) {
           _adhanEnabled[k] = storage.loadAdhan(k, _adhanEnabled[k] ?? false);
@@ -527,7 +537,67 @@ class DhikrController extends ChangeNotifier {
     await _startStreamUrl(recording.audioUrl);
   }
 
+  bool get openingAyahEnabled => _openingAyahEnabled;
+
+  void toggleOpeningAyah() {
+    _openingAyahEnabled = !_openingAyahEnabled;
+    if (enablePlatformPlugins) {
+      StorageService.instance.saveOpeningAyahEnabled(_openingAyahEnabled);
+    }
+    if (!_openingAyahEnabled) {
+      _stopAndDisposeOpeningPlayer();
+    }
+    notifyListeners();
+  }
+
+  void skipOpeningAyah() {
+    if (!openingAyahFinished.value) {
+      openingAyahFinished.value = true;
+    }
+    unawaited(_stopAndDisposeOpeningPlayer());
+  }
+
+  Future<void> _playOpeningAyah() async {
+    if (!enablePlatformPlugins || !_openingAyahEnabled) {
+      openingAyahFinished.value = true;
+      return;
+    }
+    try {
+      await _stopAndDisposeOpeningPlayer();
+      final player = AudioPlayer();
+      _openingPlayer = player;
+      _openingDoneSub = player.playerStateStream.listen((state) {
+        if (state.processingState == ProcessingState.completed) {
+          openingAyahFinished.value = true;
+          unawaited(_stopAndDisposeOpeningPlayer());
+        }
+      });
+      await player.setAsset('assets/audio/opening_minshawi_51_55.mp3');
+      await player.play();
+    } catch (_) {
+      openingAyahFinished.value = true;
+      await _stopAndDisposeOpeningPlayer();
+    }
+  }
+
+  Future<void> _stopAndDisposeOpeningPlayer() async {
+    final sub = _openingDoneSub;
+    _openingDoneSub = null;
+    await sub?.cancel();
+    final player = _openingPlayer;
+    _openingPlayer = null;
+    if (player != null) {
+      try {
+        await player.stop();
+      } catch (_) {}
+      try {
+        await player.dispose();
+      } catch (_) {}
+    }
+  }
+
   Future<void> _startStreamUrl(String url) async {
+    unawaited(_stopAndDisposeOpeningPlayer());
     _activeUrl = url;
     _audioError = null;
     _position = Duration.zero;
@@ -790,6 +860,9 @@ class DhikrController extends ChangeNotifier {
     _positionSub?.cancel();
     _durationSub?.cancel();
     _audioPlayer?.dispose();
+    _openingDoneSub?.cancel();
+    _openingPlayer?.dispose();
+    openingAyahFinished.dispose();
     if (enablePlatformPlugins && !kIsWeb) {
       try {
         WakelockPlus.disable();
