@@ -7,8 +7,10 @@
 
 ---
 
-## تحميل نسخة أندرويد (APK)
-تقدر تحمّل أحدث نسخة جاهزة للتثبيت مباشرة من قسم [Releases](https://github.com/abdulrahman154200-alt/dhikr-app/releases/latest) — ملف: `Dhikr-AbdelrahmanEid-v1.0.apk`.
+## تجربة التطبيق وتحميل نسخة أندرويد (APK)
+- **التجربة الحية مباشرة من المتصفح (Web):** [https://abdulrahman154200-alt.github.io/dhikr-app/](https://abdulrahman154200-alt.github.io/dhikr-app/)
+- **تحميل APK للأجهزة الحديثة (`arm64-v8a` — 21 MB):** [Dhikr-AbdelrahmanEid-v1.0-arm64.apk](https://github.com/abdulrahman154200-alt/dhikr-app/raw/downloads/Dhikr-AbdelrahmanEid-v1.0-arm64.apk)
+- **تحميل APK للأجهزة الأقدم (`armeabi-v7a` — 19 MB):** [Dhikr-AbdelrahmanEid-v1.0-armv7.apk](https://github.com/abdulrahman154200-alt/dhikr-app/raw/downloads/Dhikr-AbdelrahmanEid-v1.0-armv7.apk)
 
 ---
 
