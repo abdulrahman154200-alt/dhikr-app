@@ -110,4 +110,33 @@ class StorageService {
 
   int loadTasbeehPhraseIndex() => _prefs?.getInt(_kTasbeehPhrase) ?? 0;
   Future<void> saveTasbeehPhraseIndex(int v) async => _prefs?.setInt(_kTasbeehPhrase, v);
+
+  // اللغة
+  static const _kLanguage = 'dhikr_language';
+  String loadLanguageCode() => _prefs?.getString(_kLanguage) ?? 'ar';
+  Future<void> saveLanguageCode(String code) async => _prefs?.setString(_kLanguage, code);
+
+  // مؤذن الأذان
+  static const _kMuezzinId = 'dhikr_muezzin_id';
+  String loadMuezzinId() => _prefs?.getString(_kMuezzinId) ?? 'rifaat';
+  Future<void> saveMuezzinId(String id) async => _prefs?.setString(_kMuezzinId, id);
+
+  // الحساب المحلي
+  static const _kSignedIn = 'dhikr_account_signed_in';
+  static const _kUserName = 'dhikr_account_name';
+  static const _kUserEmail = 'dhikr_account_email';
+
+  bool loadSignedIn() => _prefs?.getBool(_kSignedIn) ?? false;
+  String loadUserName() => _prefs?.getString(_kUserName) ?? '';
+  String loadUserEmail() => _prefs?.getString(_kUserEmail) ?? '';
+
+  Future<void> saveAccount({
+    required bool signedIn,
+    required String name,
+    required String email,
+  }) async {
+    await _prefs?.setBool(_kSignedIn, signedIn);
+    await _prefs?.setString(_kUserName, name);
+    await _prefs?.setString(_kUserEmail, email);
+  }
 }

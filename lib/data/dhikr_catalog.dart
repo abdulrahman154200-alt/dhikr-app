@@ -85,6 +85,28 @@ class RadioRecording {
   final String audioUrl;
 }
 
+class AdhanMuezzin {
+  const AdhanMuezzin({
+    required this.id,
+    required this.nameAr,
+    required this.nameEn,
+    required this.titleAr,
+    required this.titleEn,
+    required this.initials,
+    required this.durationLabel,
+    required this.audioUrl,
+  });
+
+  final String id;
+  final String nameAr;
+  final String nameEn;
+  final String titleAr;
+  final String titleEn;
+  final String initials;
+  final String durationLabel;
+  final String audioUrl;
+}
+
 class DhikrItem {
   const DhikrItem({
     required this.text,
@@ -665,6 +687,71 @@ abstract final class DhikrCatalog {
       ],
     ),
   ];
+
+  /// مؤذنو إذاعة القرآن الكريم المصرية — روابط أذان MP3 حقيقية موثقة (HTTP 200).
+  static const List<AdhanMuezzin> muezzins = [
+    AdhanMuezzin(
+      id: 'imran_adhan',
+      nameAr: 'الشيخ محمد عمران',
+      nameEn: 'Sheikh Muhammad Imran',
+      titleAr: 'صيغة الأذان بجودة عالية',
+      titleEn: 'High-quality Egyptian Radio Adhan',
+      initials: 'م.ع',
+      durationLabel: '٠٣:٠٥',
+      audioUrl:
+          'https://archive.org/download/easyconv.net-azan-mohamed-imran-256-kbps/easyconv.net%20-%20Azan%20Mohamed%20Imran%20%D8%B5%D9%8A%D8%BA%D8%A9%20%D8%A7%D9%84%D8%A3%D8%B0%D8%A7%D9%86%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%B9%D9%85%D8%B1%D8%A7%D9%86%20%D8%AC%D9%88%D8%AF%D8%A9%20%D8%B9%D8%A7%D9%84%D9%8A%D8%A9%20%28256%20KBps%29.mp3',
+    ),
+    AdhanMuezzin(
+      id: 'tobar_adhan',
+      nameAr: 'الشيخ نصر الدين طوبار',
+      nameEn: 'Sheikh Nasr El-Din Tobar',
+      titleAr: 'أذان الفجر الخاشع',
+      titleEn: 'Classic Fajr Adhan',
+      initials: 'ن.ط',
+      durationLabel: '٠٤:٤٧',
+      audioUrl:
+          'https://archive.org/download/20210125_20210125_1047/%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%81%D8%AC%D8%B1%20%D9%84%D9%81%D8%B6%D9%8A%D9%84%D8%A9%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%86%D8%B5%D8%B1%20%D8%A7%D9%84%D8%AF%D9%8A%D9%86%20%D8%B7%D9%88%D8%A8%D8%A7%D8%B1%20%D8%B1%D8%AD%D9%85%D8%A9%20%D8%A7%D9%84%D9%84%D9%87.mp3',
+    ),
+    AdhanMuezzin(
+      id: 'minshawi_adhan',
+      nameAr: 'الشيخ محمد صديق المنشاوي',
+      nameEn: 'Sheikh Muhammad Al-Minshawi',
+      titleAr: 'أذان نادر من فترة الخمسينات',
+      titleEn: 'Rare 1950s Radio Adhan',
+      initials: 'م.م',
+      durationLabel: '٠٣:١٠',
+      audioUrl:
+          'https://archive.org/download/20230209_20230209_1744/%D8%A7%D8%B0%D8%A7%D9%86%20%D9%86%D8%A7%D8%AF%D8%B1%20%D8%AC%D8%AF%D8%A7%20%D8%AA%D8%AE%D8%B4%D8%B9%20%D9%84%D9%87%20%D8%A7%D9%84%D9%82%D9%84%D9%88%D8%A8%20%D8%A8%D8%B5%D9%88%D8%AA%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%B5%D8%AF%D9%8A%D9%82%20%D8%A7%D9%84%D9%85%D9%86%D8%B4%D8%A7%D9%88%D9%8A%20%D9%85%D9%86%20%D9%81%D8%AA%D8%B1%D8%A9%20%D8%A7%D9%84%D8%AE%D9%85%D8%B3%D9%8A%D9%86%D8%A7%D8%AA.mp3',
+    ),
+    AdhanMuezzin(
+      id: 'mustafa_adhan',
+      nameAr: 'الشيخ مصطفى إسماعيل',
+      nameEn: 'Sheikh Mustafa Ismail',
+      titleAr: 'أذان تاريخي مسجل عام ١٩٤٨م',
+      titleEn: 'Historic 1948 Recorded Adhan',
+      initials: 'م.إ',
+      durationLabel: '٠٦:٥٣',
+      audioUrl: 'https://archive.org/download/Mustafa_Azan/01-Azan_Royalpalace_1948.mp3',
+    ),
+    AdhanMuezzin(
+      id: 'ali_mahmoud_adhan',
+      nameAr: 'الشيخ علي محمود',
+      nameEn: 'Sheikh Ali Mahmoud',
+      titleAr: 'أذان المدرسة المصرية الأصيلة',
+      titleEn: 'Classic Cairo Adhan',
+      initials: 'ع.م',
+      durationLabel: '٠٢:٢٩',
+      audioUrl:
+          'https://archive.org/download/hanyelbaik1971_hotmail_201307/%25D8%25A3%25D8%25B0%25D8%25A7%25D9%2586%20%25D8%25A7%25D9%2584%25D8%25B4%25D9%258A%25D8%25AE%20%25D8%25B9%25D9%2584%25D9%258A%20%25D9%2585%25D8%25AD%25D9%2585%25D9%2588%25D8%25AF.mp3',
+    ),
+  ];
+
+  static AdhanMuezzin muezzinById(String id) {
+    for (final m in muezzins) {
+      if (m.id == id) return m;
+    }
+    return muezzins.first;
+  }
 
   static Reciter? reciterById(String id) {
     for (final r in reciters) {

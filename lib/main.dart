@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'core/constants/app_brand.dart';
 import 'features/shell/main_shell.dart';
 import 'features/splash/splash_screen.dart';
 import 'state/dhikr_controller.dart';
@@ -48,21 +47,31 @@ class _DhikrAppState extends State<DhikrApp> {
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
+        final s = _controller.strings;
         return MaterialApp(
-          title: '${AppBrand.appName} — ${AppBrand.creatorName}',
+          title: '${s.appName} — ${s.creatorName}',
           debugShowCheckedModeBanner: false,
           theme: _controller.palette.toThemeData(),
           builder: (context, child) {
             return Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: _controller.isAr ? TextDirection.rtl : TextDirection.ltr,
               child: child ?? const SizedBox.shrink(),
             );
           },
           home: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 450),
+            duration: const Duration(milliseconds: 520),
+            switchInCurve: Curves.easeOutCubic,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 1.03, end: 1.0).animate(animation),
+                child: child,
+              ),
+            ),
             child: _showSplash
                 ? SplashScreen(
                     key: const ValueKey('splash'),
+                    strings: s,
                     onFinished: () {
                       if (mounted) setState(() => _showSplash = false);
                     },

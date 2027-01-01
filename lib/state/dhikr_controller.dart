@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../core/localization/app_strings.dart';
 import '../core/theme/dhikr_theme.dart';
 import '../core/utils/arabic_format.dart';
 import '../core/utils/prayer_calculator.dart';
@@ -65,9 +66,18 @@ class DhikrController extends ChangeNotifier {
   String _currentTrackTitle = 'سُورَةُ ٱلْفَاتِحَةِ — مرتل';
   String _currentTrackDuration = '٠١:٠٠';
 
-  // المظهر والتنقل
+  // اللغة والمظهر والتنقل
+  AppLanguage _language = AppLanguage.ar;
   DhikrThemeMode _themeMode = DhikrThemeMode.papyrus;
   int _activeTab = 0;
+
+  // الحساب المحلي وتسجيل الدخول
+  bool _isSignedIn = false;
+  String _userName = '';
+  String _userEmail = '';
+
+  // المؤذن المختار
+  String _selectedMuezzinId = 'imran_adhan';
 
   // المصحف
   int _mushafPage = 1;
@@ -119,6 +129,11 @@ class DhikrController extends ChangeNotifier {
         await storage.init();
 
         _themeMode = storage.loadTheme();
+        _language = storage.loadLanguageCode() == 'en' ? AppLanguage.en : AppLanguage.ar;
+        _selectedMuezzinId = storage.loadMuezzinId();
+        _isSignedIn = storage.loadSignedIn();
+        _userName = storage.loadUserName();
+        _userEmail = storage.loadUserEmail();
         _mushafPage = storage.loadLastPage();
         _bookmarkedPages = storage.loadBookmarks();
         _mushafFontSize = storage.loadMushafFontSize();
@@ -268,6 +283,68 @@ class DhikrController extends ChangeNotifier {
     return ArabicFormat.digits(
       '${totalMin.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}',
     );
+  }
+
+  // ===== اللغة والحساب والمؤذن =====
+  AppLanguage get language => _language;
+  AppStrings get strings => AppStrings(_language);
+  bool get isAr => _language.isRtl;
+
+  bool get isSignedIn => _isSignedIn;
+  String get userName => _userName;
+  String get userEmail => _userEmail;
+
+  String get selectedMuezzinId => _selectedMuezzinId;
+  AdhanMuezzin get selectedMuezzin => DhikrCatalog.muezzinById(_selectedMuezzinId);
+
+  void setLanguage(AppLanguage lang) {
+    _language = lang;
+    HapticFeedback.selectionClick();
+    if (enablePlatformPlugins) StorageService.instance.saveLanguageCode(lang.name);
+    notifyListeners();
+  }
+
+  Future<void> signIn({required String name, required String email}) async {
+    _isSignedIn = true;
+    _userName = name.trim();
+    _userEmail = email.trim();
+    HapticFeedback.lightImpact();
+    if (enablePlatformPlugins) {
+      await StorageService.instance.saveAccount(
+        signedIn: true,
+        name: _userName,
+        email: _userEmail,
+      );
+    }
+    notifyListeners();
+  }
+
+  Future<void> signOut() async {
+    _isSignedIn = false;
+    _userName = '';
+    _userEmail = '';
+    HapticFeedback.selectionClick();
+    if (enablePlatformPlugins) {
+      await StorageService.instance.saveAccount(signedIn: false, name: '', email: '');
+    }
+    notifyListeners();
+  }
+
+  void selectMuezzin(AdhanMuezzin muezzin) {
+    _selectedMuezzinId = muezzin.id;
+    HapticFeedback.selectionClick();
+    if (enablePlatformPlugins) StorageService.instance.saveMuezzinId(muezzin.id);
+    notifyListeners();
+  }
+
+  Future<void> previewMuezzin(AdhanMuezzin muezzin) async {
+    _selectedMuezzinId = muezzin.id;
+    _isPlayingRareRecording = true;
+    _currentReciterName = isAr ? muezzin.nameAr : muezzin.nameEn;
+    _currentTrackTitle = isAr ? muezzin.titleAr : muezzin.titleEn;
+    _currentTrackDuration = muezzin.durationLabel;
+    if (enablePlatformPlugins) StorageService.instance.saveMuezzinId(muezzin.id);
+    await _startStreamUrl(muezzin.audioUrl);
   }
 
   // ===== المظهر والتنقل =====

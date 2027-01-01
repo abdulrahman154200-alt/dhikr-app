@@ -49,6 +49,8 @@ class AudioScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller;
     final p = c.palette;
+    final s = c.strings;
+    final ar = s.isAr;
 
     List<Reciter> filteredReciters = DhikrCatalog.reciters;
     if (c.audioSubTab == 2) {
@@ -70,7 +72,7 @@ class AudioScreen extends StatelessWidget {
               colors: [p.lapis, p.lapisDark],
             ),
             borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
-            border: Border(bottom: BorderSide(color: p.gold, width: 1.5)),
+            border: Border(bottom: BorderSide(color: p.gold, width: 1.4)),
           ),
           child: MamlukPatternOverlay(
             color: const Color(0x18D4AF63),
@@ -87,14 +89,14 @@ class AudioScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'دولة التلاوة المصرية',
+                                s.audioTitle,
                                 style: DhikrTextStyles.heritage(
-                                  size: 22,
+                                  size: 21,
                                   color: const Color(0xFFF4DFAB),
                                 ),
                               ),
                               Text(
-                                'بث مباشر موثق لأعلام إذاعة القرآن الكريم',
+                                s.audioSubtitle,
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: p.lapisInk.withValues(alpha: 0.85),
@@ -116,19 +118,19 @@ class AudioScreen extends StatelessWidget {
                       child: Row(
                         children: [
                           _SubTabButton(
-                            label: 'القراء (${ArabicFormat.digits(DhikrCatalog.reciters.length)})',
+                            label: '${s.recitersTab} (${ArabicFormat.digits(DhikrCatalog.reciters.length, arabic: ar)})',
                             active: c.audioSubTab == 0,
                             gold: p.goldBright,
                             onTap: () => c.setAudioSubTab(0),
                           ),
                           _SubTabButton(
-                            label: 'حفلات نادرة',
+                            label: s.rareTab,
                             active: c.audioSubTab == 1,
                             gold: p.goldBright,
                             onTap: () => c.setAudioSubTab(1),
                           ),
                           _SubTabButton(
-                            label: 'المفضلة',
+                            label: s.favoritesTab,
                             active: c.audioSubTab == 2,
                             gold: p.goldBright,
                             onTap: () => c.setAudioSubTab(2),
@@ -152,7 +154,7 @@ class AudioScreen extends StatelessWidget {
               children: RecitationTag.values.map((tag) {
                 final active = c.audioFilter == tag;
                 return Padding(
-                  padding: const EdgeInsets.only(left: 7),
+                  padding: const EdgeInsets.only(left: 7, right: 2),
                   child: InkWell(
                     onTap: () => c.setAudioFilter(tag),
                     borderRadius: BorderRadius.circular(20),
@@ -165,7 +167,7 @@ class AudioScreen extends StatelessWidget {
                         border: Border.all(color: active ? p.gold : p.border),
                       ),
                       child: Text(
-                        tag.label,
+                        s.tagLabel(tag.name, tag.label),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: active ? FontWeight.w700 : FontWeight.w500,
@@ -182,12 +184,12 @@ class AudioScreen extends StatelessWidget {
         Expanded(
           child: c.audioSubTab == 1
               ? ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 148),
                   itemCount: DhikrCatalog.rareRecordings.length + 1,
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (_, idx) {
                     if (idx == DhikrCatalog.rareRecordings.length) {
-                      return CreatorSignatureFooter(palette: p);
+                      return CreatorSignatureFooter(palette: p, strings: s);
                     }
                     final r = DhikrCatalog.rareRecordings[idx];
                     return InkWell(
@@ -248,17 +250,17 @@ class AudioScreen extends StatelessWidget {
               : filteredReciters.isEmpty
                   ? Center(
                       child: Text(
-                        'لا يوجد قراء في هذا التصنيف حالياً',
+                        s.noRecitersFound,
                         style: TextStyle(color: p.inkMuted),
                       ),
                     )
                   : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
+                      padding: const EdgeInsets.fromLTRB(14, 4, 14, 148),
                       itemCount: filteredReciters.length + 1,
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (_, idx) {
                         if (idx == filteredReciters.length) {
-                          return CreatorSignatureFooter(palette: p);
+                          return CreatorSignatureFooter(palette: p, strings: s);
                         }
                         final r = filteredReciters[idx];
                         final isFav = c.favoriteReciters.contains(r.id);

@@ -218,7 +218,7 @@ class _MushafScreenState extends State<MushafScreen> {
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 142),
         child: Column(
           children: [
             // شريط الأدوات العلوي

@@ -34,6 +34,8 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
   Widget build(BuildContext context) {
     final c = widget.controller;
     final p = c.palette;
+    final s = c.strings;
+    final ar = s.isAr;
     final target = c.tasbeehTarget;
     final progress = target > 0 ? (c.tasbeehCount / target).clamp(0.0, 1.0) : ((c.tasbeehCount % 100) / 100.0);
 
@@ -53,7 +55,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                 Row(
                   children: [
                     Text(
-                      'الأذكار والسبحة',
+                      s.adhkarTitle,
                       style: DhikrTextStyles.heritage(size: 23, color: p.ink),
                     ),
                     const Spacer(),
@@ -65,7 +67,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                         border: Border.all(color: p.border),
                       ),
                       child: Text(
-                        'اليوم: ${ArabicFormat.digits(c.tasbeehTotalToday)}',
+                        '${s.todayTotal}: ${ArabicFormat.digits(c.tasbeehTotalToday, arabic: ar)}',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -86,13 +88,13 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                   child: Row(
                     children: [
                       _ToggleTab(
-                        label: 'السبحة الإلكترونية',
+                        label: s.electronicTasbeeh,
                         active: c.adhkarSubTab == 0,
                         palette: p,
                         onTap: () => c.setAdhkarSubTab(0),
                       ),
                       _ToggleTab(
-                        label: 'الأذكار اليومية',
+                        label: s.dailyAdhkar,
                         active: c.adhkarSubTab == 1,
                         palette: p,
                         onTap: () => c.setAdhkarSubTab(1),
@@ -106,7 +108,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
           Expanded(
             child: c.adhkarSubTab == 0
                 ? ListView(
-                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 16),
+                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 148),
                     children: [
                       SizedBox(
                         height: 38,
@@ -196,7 +198,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                                               mainAxisAlignment: MainAxisAlignment.center,
                                               children: [
                                                 Text(
-                                                  ArabicFormat.digits(c.tasbeehCount),
+                                                  ArabicFormat.digits(c.tasbeehCount, arabic: ar),
                                                   style: TextStyle(
                                                     fontSize: 44,
                                                     fontWeight: FontWeight.w700,
@@ -207,8 +209,8 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                                                 const SizedBox(height: 2),
                                                 Text(
                                                   target > 0
-                                                      ? 'من ${ArabicFormat.digits(target)}'
-                                                      : 'عدّ مفتوح',
+                                                      ? '${s.ofLabel} ${ArabicFormat.digits(target, arabic: ar)}'
+                                                      : s.openCountLabel,
                                                   style: TextStyle(
                                                     fontSize: 12.5,
                                                     color: p.emeraldInk.withValues(alpha: 0.88),
@@ -216,7 +218,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                                                 ),
                                                 const SizedBox(height: 4),
                                                 Text(
-                                                  'اضغط للتسبيح',
+                                                  s.tapToCount,
                                                   style: TextStyle(
                                                     fontSize: 11,
                                                     color: p.emeraldInk.withValues(alpha: 0.72),
@@ -241,7 +243,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(
-                                  'تقبّل الله • اكتملت الدورة',
+                                  s.roundDone,
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
@@ -277,7 +279,9 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                                               borderRadius: BorderRadius.circular(8),
                                             ),
                                             child: Text(
-                                              t == 0 ? 'مفتوح' : ArabicFormat.digits(t),
+                                              t == 0
+                                                  ? s.openCount
+                                                  : ArabicFormat.digits(t, arabic: ar),
                                               style: TextStyle(
                                                 fontSize: 12,
                                                 fontWeight: active ? FontWeight.w700 : FontWeight.w500,
@@ -290,7 +294,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                                     }).toList(),
                                   ),
                                   Text(
-                                    'الدورة ${ArabicFormat.digits(c.tasbeehRound)}',
+                                    '${s.roundLabel} ${ArabicFormat.digits(c.tasbeehRound, arabic: ar)}',
                                     style: TextStyle(fontSize: 12, color: p.inkMuted),
                                   ),
                                   InkWell(
@@ -303,7 +307,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: Text(
-                                        'تصفير',
+                                        s.resetBtn,
                                         style: TextStyle(fontSize: 12, color: p.inkMuted),
                                       ),
                                     ),
@@ -314,11 +318,11 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                           ],
                         ),
                       ),
-                      CreatorSignatureFooter(palette: p),
+                      CreatorSignatureFooter(palette: p, strings: s),
                     ],
                   )
                 : ListView(
-                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 16),
+                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 148),
                     children: [
                       SizedBox(
                         height: 38,

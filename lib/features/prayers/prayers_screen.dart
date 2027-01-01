@@ -1,14 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/constants/app_brand.dart';
 import '../../core/theme/dhikr_theme.dart';
 import '../../core/utils/arabic_format.dart';
 import '../../core/utils/prayer_calculator.dart';
+import '../../core/widgets/creator_watermark.dart';
+import '../../core/widgets/liquid_glass.dart';
 import '../../core/widgets/mamluk_ornaments.dart';
 import '../../data/dhikr_catalog.dart';
 import '../../state/dhikr_controller.dart';
+import '../audio/full_player_sheet.dart';
 
-/// شاشة مواقيت الصلاة (الهيئة المصرية العامة للمساحة) + المظهر + حول التطبيق.
+/// شاشة مواقيت الصلاة بالزجاج السائل مع اختيار المؤذن والمحافظة وتنبيهات الأذان.
 class PrayersScreen extends StatelessWidget {
   const PrayersScreen({super.key, required this.controller});
 
@@ -18,22 +20,18 @@ class PrayersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = controller;
     final p = c.palette;
+    final s = c.strings;
+    final ar = s.isAr;
     final prayers = c.todayPrayers;
     final next = prayers.nextPrayer(c.now);
+    final muezzin = c.selectedMuezzin;
 
-    const rows = [
-      ('fajr', 'الفجر'),
-      ('shuruq', 'الشروق'),
-      ('dhuhr', 'الظهر'),
-      ('asr', 'العصر'),
-      ('maghrib', 'المغرب'),
-      ('isha', 'العشاء'),
-    ];
+    const keys = ['fajr', 'shuruq', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.only(bottom: 148),
       children: [
-        // الترويسة
+        // الترويسة الزمردية
         Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -42,7 +40,7 @@ class PrayersScreen extends StatelessWidget {
               colors: [p.emerald, p.emeraldSoft],
             ),
             borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
-            border: Border(bottom: BorderSide(color: p.gold, width: 1.5)),
+            border: Border(bottom: BorderSide(color: p.gold, width: 1.4)),
           ),
           child: MamlukPatternOverlay(
             color: const Color(0x18D4AF63),
@@ -59,11 +57,11 @@ class PrayersScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'مواقيت الصلاة',
+                                s.prayersTitle,
                                 style: DhikrTextStyles.heritage(size: 22, color: p.goldBright),
                               ),
                               Text(
-                                'الهيئة المصرية العامة للمساحة',
+                                s.authorityFull,
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: p.emeraldInk.withValues(alpha: 0.85),
@@ -72,7 +70,6 @@ class PrayersScreen extends StatelessWidget {
                             ],
                           ),
                         ),
-                        // اختيار المحافظة المصرية
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           decoration: BoxDecoration(
@@ -90,7 +87,7 @@ class PrayersScreen extends StatelessWidget {
                                   .map(
                                     (city) => DropdownMenuItem(
                                       value: city.id,
-                                      child: Text(city.name),
+                                      child: Text(s.cityName(city.id, city.name)),
                                     ),
                                   )
                                   .toList(),
@@ -135,189 +132,163 @@ class PrayersScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // جدول المواقيت
+        // بطاقة المؤذن المختار للأذان
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: FadeSlideEntrance(
+            delayMs: 30,
+            child: LiquidGlassCard(
+              palette: p,
+              borderColor: p.gold.withValues(alpha: 0.48),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: p.goldSoft,
+                      border: Border.all(color: p.gold),
+                    ),
+                    child: Icon(Icons.volume_up_rounded, color: p.gold, size: 20),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.adhanMuezzinSection,
+                          style: TextStyle(fontSize: 11, color: p.inkMuted),
+                        ),
+                        Text(
+                          ar ? muezzin.nameAr : muezzin.nameEn,
+                          style: DhikrTextStyles.heritage(size: 15, color: p.emeraldText),
+                        ),
+                      ],
+                    ),
+                  ),
+                  LiquidPressScale(
+                    onTap: () {
+                      c.previewMuezzin(muezzin);
+                      showFullAudioPlayerSheet(context, c);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: p.lapis,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: p.goldBright.withValues(alpha: 0.6)),
+                      ),
+                      child: Text(
+                        s.previewBtn,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // جدول المواقيت الزجاجية
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Column(
-            children: rows.map((entry) {
-              final key = entry.$1;
-              final name = entry.$2;
+            children: List.generate(keys.length, (i) {
+              final key = keys[i];
               final dt = prayers.byKey(key);
               final isNext = key == next.key;
               final enabled = c.isAdhanEnabled(key);
-              return Container(
-                margin: const EdgeInsets.only(bottom: 7),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                decoration: BoxDecoration(
-                  color: isNext ? p.goldSoft : p.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: isNext ? p.gold : p.border),
-                ),
-                child: Row(
-                  children: [
-                    Transform.rotate(
-                      angle: 0.785,
-                      child: Container(
-                        width: 7,
-                        height: 7,
-                        color: isNext ? p.gold : p.emerald,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      name,
-                      style: DhikrTextStyles.heritage(size: 16.5, color: p.ink),
-                    ),
-                    if (isNext) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: p.emerald,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          'القادمة',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            color: p.emeraldInk,
+              return FadeSlideEntrance(
+                delayMs: 50 + (i * 35),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: LiquidGlassCard(
+                    palette: p,
+                    borderRadius: 16,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                    tintColor: isNext ? p.goldSoft : null,
+                    borderColor: isNext ? p.gold : null,
+                    child: Row(
+                      children: [
+                        Transform.rotate(
+                          angle: 0.785,
+                          child: Container(
+                            width: 7,
+                            height: 7,
+                            color: isNext ? p.gold : p.emerald,
                           ),
                         ),
-                      ),
-                    ],
-                    const Spacer(),
-                    Text(
-                      ArabicFormat.time12h(dt),
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: p.ink,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    InkWell(
-                      onTap: () => c.toggleAdhan(key),
-                      borderRadius: BorderRadius.circular(20),
-                      child: Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: enabled ? p.emerald : p.bgAlt,
+                        const SizedBox(width: 10),
+                        Text(
+                          s.prayerName(key),
+                          style: DhikrTextStyles.heritage(size: 16.5, color: p.ink),
                         ),
-                        child: Icon(
-                          enabled ? Icons.notifications_active_rounded : Icons.notifications_off_outlined,
-                          size: 17,
-                          color: enabled ? p.goldBright : p.inkMuted,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        const SizedBox(height: 8),
-
-        // مظهر التطبيق
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: p.surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: p.border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'مظهر القراءة والتطبيق',
-                  style: DhikrTextStyles.heritage(size: 16, color: p.ink),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: DhikrThemeMode.values.map((mode) {
-                    final active = c.themeMode == mode;
-                    return Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(left: mode == DhikrThemeMode.night ? 0 : 7),
-                        child: InkWell(
-                          onTap: () => c.setThemeMode(mode),
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 9),
-                            alignment: Alignment.center,
+                        if (isNext) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: active ? p.emerald : p.bgAlt,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: active ? p.gold : p.border),
+                              color: p.emerald,
+                              borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
-                              mode.label,
+                              s.upcomingBadge,
                               style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                                color: active ? p.emeraldInk : p.inkMuted,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: p.emeraldInk,
                               ),
                             ),
                           ),
+                        ],
+                        const Spacer(),
+                        Text(
+                          ArabicFormat.time12h(dt, arabic: ar),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: p.ink,
+                          ),
                         ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // بطاقة الملكية الفكرية وحول التطبيق باسم عبدالرحمن عيد
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: p.surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: p.gold, width: 1.2),
-            ),
-            child: Row(
-              children: [
-                DhikrEmblemBadge(palette: p, size: 58),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'تطبيق ${AppBrand.appName}',
-                        style: DhikrTextStyles.heritage(size: 18, color: p.emeraldText),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'تصميم وتطوير: ${AppBrand.creatorName}',
-                        style: DhikrTextStyles.heritage(
-                          size: 14.5,
-                          color: p.gold,
+                        const SizedBox(width: 10),
+                        LiquidPressScale(
+                          onTap: () => c.toggleAdhan(key),
+                          scaleDown: 0.86,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: enabled ? p.emerald : p.bgAlt,
+                            ),
+                            child: Icon(
+                              enabled
+                                  ? Icons.notifications_active_rounded
+                                  : Icons.notifications_off_outlined,
+                              size: 17,
+                              color: enabled ? p.goldBright : p.inkMuted,
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${AppBrand.copyrightNotice} • ${AppBrand.versionLabel}',
-                        style: TextStyle(fontSize: 11, color: p.inkMuted),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ],
-            ),
+              );
+            }),
           ),
         ),
+        CreatorSignatureFooter(palette: p, strings: s),
       ],
     );
   }
